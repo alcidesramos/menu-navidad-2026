@@ -99,3 +99,8 @@ table.tabla{width:100%;border-collapse:collapse;font-size:14px}
   .tabla.stack td:first-child{font-size:16px;padding-bottom:4px}
   .tabla.stack td[data-l]::before{content:attr(data-l);flex:0 0 10.5em;font-weight:700;white-space:nowrap;color:var(--verde);font-style:normal}
 }
+
+.ver-texto{color:#fff;text-align:center;margin:26px 0 8px;opacity:.9}
+.atajos{display:flex;flex-wrap:wrap;justify-content:center;gap:10px}
+.atajos .pestana{background:var(--oro);color:#3a2a00;font-size:16px;padding:12px 20px;box-shadow:0 5px 0 rgba(0,0,0,.25)}
+.pestana.votar-ya{background:var(--rojo);color:#fff}

@@ -21,6 +21,7 @@ let votos = {};           // { persona: { categoria: [ids] } }
 let yo = LS.get("menu-navidad-persona");
 if (yo && !PERSONAS.some((p) => p.id === yo)) yo = null;
 let pestana = M.categorias[0].id;
+let viendo = false;      // ver resultados sin haber elegido nombre
 let guardar;              // (persona, categoria, ids) => Promise
 
 // ---------- Conexión ----------
@@ -79,11 +80,12 @@ const el = (tag, attrs = {}, ...hijos) => {
 function pintar() {
   $("#titulo").textContent = M.titulo;
   $("#subtitulo").textContent = M.subtitulo || "";
-  $("#pantalla-nombre").hidden = !!yo;
-  $("#pantalla-votar").hidden = !yo;
+  const votar = !!yo || viendo;
+  $("#pantalla-nombre").hidden = votar;
+  $("#pantalla-votar").hidden = !votar;
   $("#quien").hidden = !yo;
-  if (!yo) return pintarNombres();
-  $("#quien-nombre").textContent = nombreDe(yo);
+  if (!votar) return pintarNombres();
+  if (yo) $("#quien-nombre").textContent = nombreDe(yo);
   pintarPestanas();
   const c = $("#contenido"); c.replaceChildren();
   if (pestana === RESULTADOS) c.append(...vistaResultados());
@@ -96,9 +98,14 @@ function pintarNombres() {
   for (const p of PERSONAS) {
     const n = Object.keys(votos[p.id] || {}).length;
     cont.append(el("button", { class: "nombre", on: { click: () => {
-      yo = p.id; LS.set("menu-navidad-persona", yo); pintar(); window.scrollTo(0, 0);
+      yo = p.id; viendo = false; if (pestana === RESULTADOS || pestana === QUIEN) pestana = M.categorias[0].id;
+      LS.set("menu-navidad-persona", yo); pintar(); window.scrollTo(0, 0);
     } } }, p.nombre, n ? el("small", {}, `ya votó ${n}/${M.categorias.length}`) : null));
   }
+  const ver = (id) => () => { viendo = true; pestana = id; pintar(); window.scrollTo(0, 0); };
+  const atajos = $("#atajos"); atajos.replaceChildren(
+    el("button", { class: "pestana", on: { click: ver(RESULTADOS) } }, "📊 Cómo va"),
+    el("button", { class: "pestana", on: { click: ver(QUIEN) } }, "👀 Quién votó qué"));
 }
 
 function pintarPestanas() {
@@ -107,7 +114,11 @@ function pintarPestanas() {
     class: "pestana", role: "tab", "aria-selected": String(pestana === id),
     on: { click: () => { pestana = id; pintar(); } },
   }, texto, ok ? el("span", { class: "ok" }, "✅") : null);
-  for (const c of M.categorias) nav.append(tab(c.id, `${c.emoji} ${c.titulo}`, misVotos(c.id).length));
+  if (!yo) {
+    nav.append(el("button", { class: "pestana votar-ya", on: { click: () => {
+      viendo = false; pestana = M.categorias[0].id; pintar(); window.scrollTo(0, 0);
+    } } }, "🗳️ Ir a votar"));
+  } else for (const c of M.categorias) nav.append(tab(c.id, `${c.emoji} ${c.titulo}`, misVotos(c.id).length));
   nav.append(tab(RESULTADOS, "📊 Cómo va"), tab(QUIEN, "👀 Quién votó qué"));
 }
 
@@ -207,7 +218,7 @@ function vistaQuien() {
 })();
 
 $("#cambiar-persona").addEventListener("click", () => {
-  yo = null; LS.del("menu-navidad-persona"); pintar();
+  yo = null; viendo = false; pestana = M.categorias[0].id; LS.del("menu-navidad-persona"); pintar();
 });
 
 pintar();
