@@ -1,0 +1,16 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+    "votos": {
+      ".read": true,
+      "$persona": {
+        "$categoria": {
+          ".write": true,
+          ".validate": "newData.hasChildren() || !newData.exists()",
+          "$i": { ".validate": "newData.isString() && newData.val().length < 80" }
+        }
+      }
+    }
+  }
+}

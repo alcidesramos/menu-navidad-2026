@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Menú de Navidad</title>
+<meta name="claude:search" content="Página de votación del menú navideño en familia. Cada persona elige su nombre, vota con fotos por proteína, acompañantes, ensalada, postre y pasabocas, y ve en vivo cómo va la votación y quién votó qué. Fondo navideño verde y rojo con nieve.">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div id="nieve" aria-hidden="true"></div>
+
+<header class="cabecera">
+  <div class="luces" aria-hidden="true"></div>
+  <h1 id="titulo">Menú de Navidad</h1>
+  <p id="subtitulo"></p>
+  <div id="quien" class="quien" hidden>
+    <span>Votando como <b id="quien-nombre"></b></span>
+    <button id="cambiar-persona" class="btn-link">Cambiar</button>
+  </div>
+</header>
+
+<div id="familia" class="familia" aria-label="Fotos de la familia"></div>
+
+<div id="aviso-prueba" class="aviso" hidden>Modo prueba: los votos se guardan solo en este navegador. Configura Firebase para que vote toda la familia.</div>
+
+<!-- Paso 1: elegir nombre -->
+<main id="pantalla-nombre" class="pantalla" hidden>
+  <h2>¿Quién eres? 🎅</h2>
+  <div id="lista-nombres" class="nombres"></div>
+</main>
+
+<!-- Paso 2: votar / resultados -->
+<main id="pantalla-votar" class="pantalla" hidden>
+  <nav id="pestanas" class="pestanas" role="tablist"></nav>
+  <section id="contenido"></section>
+</main>
+
+<footer class="pie" id="estado-conexion">Conectando…</footer>
+
+<script src="menu.js"></script>
+<script src="firebase-config.js"></script>
+<script type="module" src="app.js"></script>
+</body>
+</html>
