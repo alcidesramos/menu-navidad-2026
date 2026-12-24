@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Cena de Navidad</title>
+<link rel="stylesheet" href="styles.css">
+<style>
+.llegar{display:inline-block;margin:14px auto 0;background:var(--oro);color:#3a2a00;font-weight:800;font-size:clamp(17px,4.5vw,22px);padding:12px 20px;border-radius:14px}
+.regla{text-align:center;font-size:17px;line-height:1.5}
+.regla p{margin:0 0 8px}.regla p:last-child{margin:0}
+.miplato select{font:inherit;font-size:17px;font-weight:700;padding:10px 12px;border-radius:12px;border:2px solid var(--verde);background:#fff;color:var(--tinta);width:100%;max-width:320px;display:block;margin-top:6px}
+.miplato ul{list-style:none;margin:14px 0 0;padding:0}
+.miplato li{padding:8px 0;border-top:1px solid #e3d6c2;line-height:1.4}
+.seccion{color:#fff;margin:30px 0 4px;font-size:26px;text-align:center}
+.plato{cursor:default}.plato:hover{transform:none}
+.creditos a{color:inherit}
+</style>
+</head>
+<body>
+<div id="nieve" aria-hidden="true"></div>
+<header class="cabecera">
+  <div class="luces" aria-hidden="true"></div>
+  <h1>Cena de Navidad 2026</h1>
+  <p>Este es el buffet de esta noche 🎄</p>
+  <div class="llegar">⏰ Hoy, por favor, llegar temprano</div>
+</header>
+<main class="pantalla">
+  <div class="tarjeta regla">
+    <p><b>Por favor, sírvete lo que votaste.</b></p>
+    <p>Si lo que votaste no aparece en el menú, puedes seleccionar otro plato.</p>
+  </div>
+  <div class="tarjeta miplato">
+    <label for="quien"><b>¿Qué voté yo?</b> Busca tu nombre:</label>
+    <select id="quien"><option value="">Elige tu nombre</option></select>
+    <ul id="mio" aria-live="polite"></ul>
+  </div>
+  <div id="buffet"></div>
+</main>
+<footer class="pie creditos">
+  Fotos: salchicha polaca, <a href="https://commons.wikimedia.org/wiki/File:Polish_kie%C5%82basa.jpg">TastingPoland</a> (CC BY 3.0) ·
+  aritos de cebolla, <a href="https://commons.wikimedia.org/wiki/File:OnionRings.JPG">Jonathunder</a> (CC BY-SA 3.0) ·
+  manjar blanco, <a href="https://commons.wikimedia.org/wiki/File:DulceDeLeche.jpg">audinou</a> (CC BY 2.0)
+</footer>
+<script src="menu.js"></script>
+<script>
+// ===== MENÚ FINAL DE LA CENA: aquí se agrega o se quita un plato =====
+// voto: nombre del plato en la votación (si se votó), para mostrar quién lo eligió
+const CENA = [
+  { id: "proteina", titulo: "🍖 Proteína", nota: "Puedes seleccionar entre estas tres", platos: [
+    { nombre: "Costillas de cerdo", foto: "fotos/proteinas/costillas-de-cerdo.jpg" },
+    { nombre: "Pechuga gratinada con tocineta", foto: "fotos/proteinas/pechuga-gratinada-con-tocineta.jpg" },
+    { nombre: "Filet mignon", foto: "fotos/proteinas/filet-mignon.jpg" } ] },
+  { id: "acompanantes", titulo: "🥔 Acompañantes", nota: "Puedes seleccionar entre estos", platos: [
+    { nombre: "Puré de papa", foto: "fotos/acompanantes/pure-papa.jpg" },
+    { nombre: "Papas criollas crocantes", foto: "fotos/acompanantes/papas-criollas-crocantes.jpg" },
+    { nombre: "Pan tostado con ajo y mantequilla", foto: "fotos/acompanantes/pan-tostado-ajo-mantequilla.jpg" } ] },
+  { id: "ensalada", titulo: "🥗 Ensalada", nota: "", platos: [
+    { nombre: "Ensalada de frutas", voto: "Frutas (mango, durazno, uva) con yogurt griego", foto: "fotos/ensaladas/frutas-yogurt-griego.jpg" } ] },
+  { id: "postre", titulo: "🍰 Postre", nota: "Puedes seleccionar entre estos dos", platos: [
+    { nombre: "Tres leches", foto: "fotos/postres/tres-leches.jpg" },
+    { nombre: "Manjar blanco", foto: "fotos/postres/manjar-blanco.jpg" } ] },
+  { id: "pasabocas", titulo: "🥟 Pasabocas", nota: "Puedes seleccionar entre todos estos", platos: [
+    { nombre: "Chorizo", foto: "fotos/pasabocas/chorizo.jpg?v=2" },
+    { nombre: "Butifarra", foto: "fotos/pasabocas/butifarra.jpg?v=2" },
+    { nombre: "Salchicha polaca", foto: "fotos/pasabocas/salchicha-polaca.jpg" },
+    { nombre: "Deditos de queso", foto: "fotos/pasabocas/deditos-de-queso.jpg?v=2" },
+    { nombre: "Deditos de queso con bocadillo", foto: "fotos/pasabocas/deditos-de-queso.jpg?v=2" },
+    { nombre: "Aritos de cebolla", foto: "fotos/pasabocas/aritos-de-cebolla.jpg" } ] },
+];
+const VOTOS_URL = "https://menu-navidad-74731-default-rtdb.firebaseio.com/votos.json";
+const slug = (t) => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+const $ = (s) => document.querySelector(s);
+const el = (tag, cls, ...h) => { const e = document.createElement(tag); if (cls) e.className = cls; e.append(...h); return e; };
+const PERSONAS = window.MENU.nombres.map((n) => ({ id: slug(n), nombre: n }));
+let votos = null;
+const de = (pid, cat) => [].concat((votos && votos[pid] && votos[pid][cat]) || []);
+const idPlato = (p) => slug(p.voto || p.nombre);
+
+function pintar() {
+  $("#buffet").replaceChildren(...CENA.flatMap((c) => {
+    const grid = el("div", "platos", ...c.platos.map((p) => {
+      const img = el("img"); img.src = p.foto; img.alt = p.nombre; img.loading = "lazy";
+      const quienes = PERSONAS.filter((x) => de(x.id, c.id).includes(idPlato(p))).map((x) => x.nombre);
+      return el("div", "plato", img, el("div", "info", el("div", "nom", p.nombre),
+        ...(quienes.length ? [el("div", "votos", "Votaron: " + quienes.join(", "))] : [])));
+    }));
+    return [el("h2", "seccion", c.titulo), ...(c.nota ? [el("p", "instruccion", c.nota)] : []), grid];
+  }));
+  pintarMio();
+}
+function pintarMio() {
+  const pid = $("#quien").value, ul = $("#mio");
+  if (!pid) return ul.replaceChildren();
+  if (!votos) return ul.replaceChildren(el("li", "", "No pude cargar los votos. Revisa tu internet y recarga la página."));
+  ul.replaceChildren(...CENA.map((c) => {
+    const hay = c.platos.map(idPlato), cat = window.MENU.categorias.find((x) => x.id === c.id);
+    const nom = (id) => (cat.opciones.find((o) => slug(o.nombre) === id) || { nombre: id }).nombre;
+    const mios = de(pid, c.id), si = mios.filter((i) => hay.includes(i)), no = mios.filter((i) => !hay.includes(i));
+    const partes = [];
+    if (si.length) partes.push("✅ " + si.map(nom).join(", "));
+    if (no.length) partes.push("🔁 " + no.map(nom).join(", ") + (no.length > 1 ? " no se hicieron" : " no se hizo") + ": puedes seleccionar otro");
+    if (!mios.length) partes.push("No votaste: puedes seleccionar lo que quieras");
+    return el("li", "", el("b", "", c.titulo), el("br"), partes.join(" · "));
+  }));
+}
+PERSONAS.forEach((p) => { const o = el("option", "", p.nombre); o.value = p.id; $("#quien").append(o); });
+$("#quien").addEventListener("change", pintarMio);
+pintar();
+fetch(VOTOS_URL).then((r) => { if (!r.ok) throw 0; return r.json(); }).then((v) => { votos = v || {}; pintar(); }).catch(() => {});
+for (let i = 0; i < 30; i++) {
+  const c = el("span", "copo", "❄");
+  c.style.cssText = `left:${Math.random() * 100}vw;font-size:${8 + Math.random() * 16}px;animation-duration:${6 + Math.random() * 10}s;animation-delay:${-Math.random() * 16}s`;
+  $("#nieve").append(c);
+}
+</script>
+</body>
+</html>
